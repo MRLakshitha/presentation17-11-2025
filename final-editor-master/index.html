@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Advanced PowerPoint Editor</title>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <!-- Prism.js styles -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism.min.css" rel="stylesheet" />
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+</head>  
+<!-- Save Prompt -->
+<div id="savePromptModal" class="modal" style="display: none;">
+  <div class="modal-content">
+    <p>Do you want to save changes?</p>
+    <button id="saveBtn"> Save </button>
+    <button id="dontSaveBtn"> Don't Save</button>
+    <button id="cancelBtn"> Cancel</button>
+  </div>
+</div>
+
+<!-- Format Selection Prompt -->
+<div id="formatPromptModal" class="modal" style="display: none;">
+  <div class="modal-content">
+    <p>Save as:</p>
+    <button id="savePdfBtn">PDF</button>
+    <button id="saveHtmlBtn">HTML</button>
+    <button id="formatCancelBtn">Cancel</button>
+  </div>
+</div>
+
+<body>  
+    
+    <nav class="navbar">
+        <div class="na vbar-brand">
+            <i class="fas fa-presentation"></i>
+            <!-- <span>PowerPoint Editor</span> -->
+        </div>   
+        <div class="navbar-menu">
+            <div class="dropdown">
+                <button class="dropdown-trigger">File</button>
+                <div class="dropdown-content">
+                    <button onclick="openNewEditorWindow()"><i class="fas fa-file"></i> New</button>
+                    <!-- <button id="savePresentation"><i class="fas fa-save"></i> Save</button> -->
+                    <!-- <button id="saveAsBtn" onclick="manualSave()"><i class="fas fa-save"></i> Save As</button> -->
+                    <button id="exportPDF"><i class="fas fa-file-pdf"></i> Export as PDF</button>
+                    <input type="file" id="pptxInput" accept=".pptx" style="display:none;" onchange="handlePptxUpload(event)">
+                    <button onclick="document.getElementById('pptxInput').click()"><i class="fas fa-file"></i>Open</button>
+                  
+
+                    <button id="saveAsHTML">
+                        <i class="fas fa-code"></i> Save as HTML
+                    </button>
+                    <button id="importHTML">
+                        <i class="fas fa-file-import"></i> Open
+                    </button>
+                     <button id="quitApp"><i class="fas fa-power-off"></i> Quit </button>
+                </div>
+            </div>
+             
+            <div class="dropdown">
+                <button class="dropdown-trigger">Home</button>
+                <div class="dropdown-content">
+                    <button id="addText1" >Add Text 🔤🆃</button>
+
+                    
+        <button id="Delete">Delete 🗑️</button>
+        <button id="duplicate">Duplicate 🔂(5)</button>
+        <!-- <button id="rotate">Rotate  🔄</button>  -->
+        <button id="cropImageBtn">Crop Image ✂️</button>
+        <button id="applyCropBtn" style="display:none;">Apply Crop ✅</button>
+
+        <!-- <button id="flip">Flip</button> -->
+         <!-- <button id="flipHorizontal">Flip Horizontal ↔️</button>
+        <button id="flipVertical">Flip Vertical ↕️</button> -->
+       
+                </div>
+            </div> 
+
+            <!-- <div class="dropdown">
+                <button class="dropdown-trigger">Edit</button>
+                <div class="dropdown-content">
+                    <button id="undo"><i class="fas fa-undo"></i> Undo</button>
+                    <button id="redo"><i class="fas fa-redo"></i> Redo</button>
+                </div>
+            </div> -->
+
+            <div class="dropdown">
+                <button class="dropdown-trigger">Insert</button>
+                <div class="dropdown-content">
+                    <button id="addImage1" onclick="triggerFileUpload()">Add Image 📷</button>
+                    <button id="addTable1" onclick="presentation.createTable()">Add Table 𝄜</button>
+                    <button id="addVideo1" onclick="presentation.addVideoElement()">Add Video 🎥</button>
+                    <button id="addAudio1" onclick="presentation.addAudioElement()">Add Audio 🔊</button>
+                    <!-- <button onclick="presentation.insertMediaByUrl()">Insert via URL 🌐</button> -->
+                    <button id="addLink" onclick="presentation.createLink()">Add Link 🔗</button>
+                    <button onclick="presentation.addChart()">Add Chart 📊</button>
+                </div>
+            </div>
+     
+            <!-- chart -->
+            <div id="chartModal" class="modal" style="display:none;">
+                <div class="modal-content">
+                  <h3>Create Chart</h3>
+                  <label for="chartType">Chart Type:</label>
+                  <select id="chartType">
+                    <option value="bar">Bar</option>
+                    <option value="line">Line</option>
+                    <option value="pie">Pie</option>
+                    <option value="doughnut">Doughnut</option>
+                  </select>
+              
+                  <div id="datasetContainer" style="margin-top: 10px;"></div>
+                  <button id="addDatasetBtn">➕ Add Dataset</button>
+                  <div style="margin: 20px 0;">
+                    <strong>Live Preview:</strong>
+                    <canvas id="chartPreview" width="300" height="200" style="border:1px solid #ccc;"></canvas>
+                  </div>
+                  <div class="modal-actions">
+                    <button id="createChartBtn">Create</button>
+                    <button id="cancelChartBtn">Cancel</button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- url -->
+              <div id="urlInsertModal" class="modal" style="display: none;">
+  <div class="modal-content">
+    <h3>Insert Media via URL</h3>
+    <label for="mediaUrl">Enter URL:</label>
+    <input type="text" id="mediaUrl" placeholder="https://example.com/media.mp4" style="width: 100%;">
+    <label for="mediaType">Media Type:</label>
+    <select id="mediaType">
+      <option value="image">Image 🖼️</option>
+      <option value="video">Video 🎥</option>
+      <option value="audio">Audio 🔊</option>
+    </select>
+
+    <div class="modal-actions">
+      <button onclick="presentation.confirmInsertByUrl()">Insert</button>
+      <button onclick="document.getElementById('urlInsertModal').style.display='none'">Cancel</button>
+    </div>
+  </div>
+</div>
+
+              <div class="dropdown">
+                <button class="dropdown-trigger">Effects</button>
+                <div class="dropdown-content">
+                  <label for="shadowColor">Shadow Color:</label>
+                  <input type="color" id="shadowColor" value="#000000">
+                  <label for="shadowBlur">Blur:</label>
+                  <input type="range" id="shadowBlur" min="0" max="20" value="5">
+                  <label for="shadowOffsetX">Offset X:</label>
+                  <input type="number" id="shadowOffsetX" value="2">
+                  <label for="shadowOffsetY">Offset Y:</label>
+                  <input type="number" id="shadowOffsetY" value="2">
+                  <button onclick="presentation.applyShadowToElement()">Apply Shadow</button>
+                  <button onclick="presentation.clearShadowFromElement()">Clear Shadow</button>
+                </div>
+              </div>
+
+              <div class="dropdown">
+                <button class="dropdown-trigger">Shapes</button>
+                <div class="dropdown-content">
+                  <button data-shape="rectangle">Rectangle ⬛</button>
+                  <button data-shape="circle">Circle ⚪</button>
+                  <button data-shape="triangle">Triangle 🔺</button>
+                  <!-- <button data-shape="line">Line ➖</button> -->
+                  <button data-shape="polygon">Polygon ⬠</button>
+                  <button data-shape="arrow">Arrow ➡️</button>
+                  <button data-shape="diamond">Diamond 🔷</button>
+                  <button data-shape="pentagon">Pentagon 🛡️</button>
+                  <button data-shape="hexagon">Hexagon ⬡</button>
+                  <!-- <button data-shape="cloud">Cloud ☁️</button> -->
+                  <button data-shape="star">Star ⭐</button>
+                  <button id="applyGradientFill">Apply Gradient Fill 🎨</button>
+                  <!-- <button id="uploadImageFill">Upload Image Fill 🖼️</button>  -->
+                  <!-- <button onclick="presentation.addChartElement()">Add Chart 📊</button> -->
+                  <label>Fill Color:</label>
+                  <input type="color" id="fillColorPicker" value="#ff0000">
+                  <spam id="gradientSelect">
+                    <option value=""></option>
+            <!--    <option value="linear-gradient(to right, #ff9a9e, #fad0c4)"> Sunset </option>
+                    <option value="linear-gradient(to right, #a1c4fd, #c2e9fb)">   Sky  </option>
+                    <option value="linear-gradient(to right, #fbc2eb, #a6c1ee)">  Peach </option>
+                    <option value="linear-gradient(to right, #f6d365, #fda085)"> Orange </option>
+                    <option value="linear-gradient(to right, #84fab0, #8fd3f4)">  Aqua  </option>   -->
+                  </spam> 
+                  <button id="applyFill">Apply</button> 
+                </div>
+                </div>
+              </div>
+
+            <div class="dropdown">
+                <button class="dropdown-trigger">Design</button>
+                <div class="dropdown-content">
+                    <button onclick="changeBorderColor()">Change Border Color</button>
+                    <input type="color" id="borderColor" value="#ff0000" />
+                    <label for="borderWeight">Border Weight:</label>
+                    <input type="number" id="borderWeight" value="1" min="1" onchange="changeBorderWeight()">
+                    <div class="theme-selector">
+                        <h4>Themes</h4>
+                        <div class="theme-grid">
+                            <div class="theme-option" onclick="presentation.applyTheme('default')">
+                                <span>Default</span>
+                            </div>
+                            <div class="theme-option" onclick="presentation.applyTheme('geometric')">
+                                <link rel="preload" as="image" href="src/components/Template 6-01.webp" type="image/webp">
+                                <span>Geometric</span>
+                            </div>
+                            <div class="theme-option" onclick="presentation.applyTheme('nature')">
+                                <link rel="preload" as="image" href="src/components/BG 1.webp">
+                                <span>Nature</span>
+                            </div>
+                            <div class="theme-option" onclick="presentation.applyTheme('business')">
+                                <link rel="preload" as="image" href="src/components/BG 2.webp">
+                                <span>Business</span>
+                            </div>
+                            <div class="theme-option" onclick="presentation.applyTheme('minimal')">
+                                <link rel="preload" as="image" href="src/components/Template 2-01.webp">
+                                <span>Minimal</span>
+                            </div>
+                            <div class="theme-option" onclick="presentation.applyTheme('technology')">
+                                <link rel="preload" as="image" href="src/components/Template 3-01.webp">
+                                <span>Technology</span>
+                            </div>
+                            <div class="theme-option" onclick="presentation.applyTheme('gradient')">
+                                <link rel="preload" as="image" href="src/components/Template 4-01.webp">
+                                <span>Gradient</span>
+                            </div>
+
+                         <!-- Add under the "Design" dropdown section -->
+                       <label for="slideBgColor">Slide Background Color:</label>
+                       <input type="color" id="slideBgColor" value="#ffffff">
+                       <button onclick="presentation.setSlideBackgroundColor()">Apply Color</button>   
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="dropdown">
+                <button class="dropdown-trigger">View</button>
+                <div class="dropdown-content">
+                    <button id="toggleGrid" class="view-toggle">Grid</button>
+                    <button id="toggleRulers" class="view-toggle">Rulers</button>
+                     <button id="toggleGuides" class="view-toggle">Guides</button>
+                    <!-- <button id="toggleGrid"><i class="fas fa-th"></i> Toggle Grid</button>
+                    <button id="toggleRulers"><i class="fas fa-ruler-combined"></i> Toggle Rulers</button> -->
+                    <button id="fullscreen"><i class="fas fa-expand"></i> Fullscreen</button>
+                </div>
+            </div>
+        </div>
+        <div class="navbar-end">
+            <button id="helpButton"><i class="fas fa-question-circle"></i> Help</button>
+        </div>
+    </nav>
+
+
+    <div class="toolbar">
+        <div class="tool-group">
+            <button id="addText" > 🆃 </button>
+            <div class="formatting-controls">
+                <button id="boldText"><i class="fas fa-bold"></i></button>
+                <button id="italicText"><i class="fas fa-italic"></i></button>
+                <button id="underlineText"><i class="fas fa-underline"></i></button>
+                <button id="colorPicker">
+                <input type="color" id="textColor">
+                <i class="fas fa-palette"></i>
+                </button>
+                <div class="alignment-controls">
+    <button id="alignLeft"><i class="fas fa-align-left"></i></button>
+    <button id="alignCenter"><i class="fas fa-align-center"></i></button>
+    <button id="alignRight"><i class="fas fa-align-right"></i></button>
+    <!-- <button id="alignTop"><i class="fas fa-arrow-up"></i></button>
+    <button id="alignMiddle"><i class="fas fa-arrows-alt-v"></i></button>
+    <button id="alignBottom"><i class="fas fa-arrow-down"></i></button> -->
+</div>   
+  <button id="textUppercase" title="Uppercase"><i class="fas fa-text-height"></i> A⇧</button>
+<button id="textLowercase" title="Lowercase"><i class="fas fa-text-height"></i> a⇩</button>
+                <select id="fontSize">
+                    <option value="8">8px</option>
+                    <option value="10">10px</option>
+                    <option value="12">12px</option>
+                    <option value="14">14px</option>
+                    <option value="16">16px</option>
+                    <option value="18">18px</option>
+                    <option value="20">20px</option>
+                    <option value="24">24px</option>
+                    <option value="28">28px</option>
+                    <option value="32">32px</option>
+                    <option value="36">36px</option>
+                    <option value="40">40px</option>
+                    <option value="48">48px</option>
+                    <option value="56">56px</option>
+                    <option value="64">64px</option>
+                    <option value="72">72px</option>
+                    <option value="96">96px</option>
+                    <option value="128">128px</option>
+                </select>
+                <select id="fontFamily">
+                    <option value="Arial">Arial</option>
+                    <option value="Times New Roman">Times New Roman</option>
+                    <option value="Helvetica">Helvetica</option>
+                    <option value="Courier New">Courier New</option>
+                    <option value="Georgia">Georgia</option>
+                    <option value="Verdana">Verdana</option>
+                    <option value="Impact">Impact</option>
+                    <option value="Comic Sans MS">Comic Sans MS</option>
+                    <option value="Trebuchet MS">Trebuchet MS</option>
+                    <option value="Arial Black">Arial Black</option>
+                    <option value="Palatino">Palatino</option>
+                    <option value="Lucida Sans">Lucida Sans</option>
+                    <option value="Tahoma">Tahoma</option>
+                    <option value="Century Gothic">Century Gothic</option>
+                    <option value="Calibri">Calibri</option>
+                    <option value="Garamond">Garamond</option>
+                    <option value="Book Antiqua">Book Antiqua</option>
+                    <option value="Segoe UI">Segoe UI</option>
+                    <option value="Roboto">Roboto</option>
+                    <option value="Open Sans">Open Sans</option>
+                    <option value="Lato">Lato</option>
+                    <option value="Montserrat">Montserrat</option>
+                    <option value="Poppins">Poppins</option>
+                    <option value="Raleway">Raleway</option>
+                </select>
+                <button id="addImage"><i class="fas fa-image"></i></button>
+            </div>
+        </div>
+        
+        <div class="tool-group">
+            <button id="saveAsHTML" onclick="presentation.saveAsHTML()">
+            <i class="fas fa-code"></i>
+            </button>
+            <button id="loadPresentation">
+            <i class="fas fa-folder-open"></i>
+            </button>
+            <button id="undo" onclick="presentation.undo()">
+            <i class="fas fa-undo"></i>
+            </button>
+            <button id="redo" onclick="presentation.redo()">
+                <i class="fas fa-redo"></i>
+            </button>
+              <div class="dropdown">
+ <button><i class="fas fa-play"></i> Start Presentation</button>
+  <div id="presentationOptions" class="dropdown-content">
+     <button id="startPresentation">
+    <i class="fas fa-play"></i>Current Slide
+  </button>
+    <button onclick="presentation.startPresentationFromBeginning()"><i class="fas fa-play"></i>From Beginning</button>
+    <!-- <button onclick="presentation.startPresentationFromCurrent()">From Current Slide</button> -->
+    <!-- <button onclick="hidePresentationMenu()">Cancel</button> -->
+  </div>
+</div>
+  <button onclick="presentation.replaceSelectedMedia()">
+                <i class="fas fa-sync"></i> Replace Media
+            </button>
+</div>
+        <div class="tool-group shape-controls">
+            <button id="moveUpward" onclick="presentation.moveElementUpward()">
+                <i class="fas fa-level-up-alt"></i> Bring to Front
+            </button>
+            <button id="moveBackward" onclick="presentation.moveElementDownward()">
+                <i class="fas fa-level-down-alt"></i> Send to Back
+            </button>
+            <input type="color" id="fillColor" title="Fill Color">
+            <input type="color" id="borderColor" title="Border Color">
+            <select id="borderStyle">
+                <option value="solid">Solid</option>
+                <option value="dashed">Dashed</option>
+                <option value="dotted">Dotted</option>
+            </select>
+        </div>  
+    </div>
+
+    <div class="main-container">
+        <div class="slides-preview">
+            <div class="slides-list" id="slidesList">
+                <!-- Slide thumbnails will be added here -->
+            </div>
+            <div class="slide-controls">
+                <button id="newSlide"><i class="fas fa-plus"></i></button>
+                <button id="deleteSlide"><i class="fas fa-trash"></i></button>
+            </div>
+        </div>
+        
+        <div class="slide-editor">
+            <div class="current-slide" id="currentSlide">
+                <!-- Current slide content -->
+            </div>
+        </div>
+    </div>
+
+    <div class="presentation-mode" id="presentationMode">
+        <div class="presentation-controls">
+            <button id="prevSlide"><i class="fas fa-chevron-left"></i></button>
+            <button id="nextSlide"><i class="fas fa-chevron-right"></i></button>
+            <button id="exitPresentation"><i class="fas fa-times"></i></button>
+        </div>
+    </div>
+<!-- <div class="slide-element" data-element-id="12345"></div> -->
+
+  <div id="toast"  style="position: fixed; bottom: 30px; right: 30px;background: #333;
+   color: #fff; padding: 12px 20px;  border-radius: 6px; font-family: sans-serif; 
+   opacity: 0; transition: opacity 0.4s ease; z-index: 9999;"> 
+ </div>
+<!-- <div id="messageBox" class="message" style="display:none;"></div> -->
+    <script src="script.js"></script>
+    <script src="saveas.js"></script>
+    <script src="Support.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <!-- Prism.js scripts -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-javascript.min.js"></script>
+    <!-- Add more languages if needed (Python, HTML, etc.) -->
+
+</body>
+</html> 
